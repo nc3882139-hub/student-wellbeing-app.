@@ -17,6 +17,15 @@
         rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6366F1">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+<!-- Chart.js for real dashboard -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
 
@@ -313,48 +322,23 @@
 
         <!-- ================= Dashboard ================= -->
 
-        <section class="dashboard" id="dashboard">
-
-            <div class="section-title">
-
-                <span>Dashboard</span>
-
-                <h2>Your Daily Progress At A Glance</h2>
-
-            </div>
-
-            <div class="dashboard-layout">
-
-                <div class="glass chart-placeholder">
-
-                    <h3>Weekly Focus Analytics</h3>
-
-                    <div class="fake-chart">
-
-                        Chart.js Coming Soon
-
-                    </div>
-
-                </div>
-
-                <div class="glass activity">
-
-                    <h3>Today's Goals</h3>
-
-                    <ul>
-
-                        <li>✅ Complete JavaScript Practice</li>
-                        <li>⏳ Drink 8 Glasses of Water</li>
-                        <li>⏳ Sleep Before 11 PM</li>
-                        <li>⏳ Revise DSA</li>
-
-                    </ul>
-
-                </div>
-
-            </div>
-
-        </section>
+        <!-- ================= Real Analytics ================= -->
+<section class="dashboard" id="dashboard">
+  <div class="section-title">
+    <span>Analytics</span>
+    <h2>Your Wellness Trends</h2>
+  </div>
+  <div class="dashboard-layout">
+    <div class="glass chart-container">
+      <h3>7-Day Mood Trend</h3>
+      <canvas id="moodChart"></canvas>
+    </div>
+    <div class="glass chart-container">
+      <h3>Focus Sessions</h3>
+      <canvas id="focusChart"></canvas>
+    </div>
+  </div>
+</section>
 
         <!-- ================= AI Chat ================= -->
 
@@ -423,8 +407,12 @@
         </p>
 
     </footer>
-
-    <script src="script.js"></script>
+<script src="js/modules/moodTracker.js"></script>
+<script src="js/modules/focusTimer.js"></script>
+<script src="js/modules/breathe.js"></script>
+<script src="js/modules/journal.js"></script>
+<script src="js/modules/realAI.js"></script>
+ <script src="script.js"></script>
 
 </body>
 

@@ -215,7 +215,7 @@ class ToastSystem extends EventEmitter {
 // ============================================
 // AI RESPONSE ENGINE
 // ============================================
-class AIEngine {
+class newRealAIEngine {
   #responses = {
     greeting: [
       () => `Hey! 👋 How are you feeling today?`,
@@ -809,6 +809,10 @@ class App {
     this.#dashboard = new DashboardUpdater();
     this.#featureCards = new FeatureCardEnhancer();
     this.#scrollReveal = new ScrollReveal();
+    this.mood = new MoodTracker();
+    this.focus = new FocusTimer();
+    this.breathe = new BreatheExercise();
+    this.journal = new Journal();
 
     this.#components = [
       this.#toast, this.#chat, this.#palette, this.#counters,
