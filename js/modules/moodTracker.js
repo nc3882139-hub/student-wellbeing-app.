@@ -50,6 +50,7 @@ class MoodTracker {
       section.querySelector('#mood-note').value = '';
       selected.classList.remove('selected');
     });
+    this.renderHistory();
   }
 
   log(score, note) {

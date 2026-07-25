@@ -215,7 +215,7 @@ class ToastSystem extends EventEmitter {
 // ============================================
 // AI RESPONSE ENGINE
 // ============================================
-class newRealAIEngine {
+class AIEngine {
   #responses = {
     greeting: [
       () => `Hey! 👋 How are you feeling today?`,
@@ -307,12 +307,13 @@ class newRealAIEngine {
   #randomTip() { return this.#tips[Util.random(0, this.#tips.length - 1)]; }
   get messageCount() { return this.#messageCount; }
 }
+window.AIEngine = AIEngine;
 
 // ============================================
 // CHAT SYSTEM
 // ============================================
 class ChatSystem extends EventEmitter {
-  #app; #ai = new AIEngine();
+  #app; #ai = null;
   #container; #input; #sendBtn;
   #isTyping = false; #history = []; #unsub = [];
 
@@ -320,10 +321,28 @@ class ChatSystem extends EventEmitter {
     super();
     this.#app = app;
     this.#cacheDOM();
+    this.#initializeEngine();
     if (!this.#container) return;
     this.#loadHistory();
     this.#bindEvents();
-    if (!this.#history.length) setTimeout(() => this.#receiveAI(this.#ai.getResponse('')), 400);
+    if (!this.#history.length) setTimeout(() => this.#initGreeting(), 400);
+  }
+
+  #initializeEngine() {
+    const RealAIAvailable = typeof window.RealAIEngine === 'function';
+    if (RealAIAvailable) {
+      const realAI = new RealAIEngine();
+      if (realAI.hasKey()) {
+        this.#ai = realAI;
+        return;
+      }
+    }
+    this.#ai = new AIEngine();
+  }
+
+  #initGreeting() {
+    const response = this.#ai.getResponse('');
+    Promise.resolve(response).then(text => this.#receiveAI(text));
   }
 
   #cacheDOM() {
@@ -348,8 +367,23 @@ class ChatSystem extends EventEmitter {
     this.#isTyping = true;
     this.#showTypingIndicator();
     const response = this.#ai.getResponse(text);
-    const delay = Math.min(TOKENS.AI_DELAY_BASE + response.length * TOKENS.AI_DELAY_PER_CHAR, TOKENS.AI_DELAY_MAX);
-    setTimeout(() => { this.#removeTypingIndicator(); this.#receiveAI(response); this.#isTyping = false; if (this.#history.length <= 3) this.#app.confetti?.fire(); }, delay);
+    this.#processAIResponse(response, reply => {
+      const delay = Math.min(TOKENS.AI_DELAY_BASE + reply.length * TOKENS.AI_DELAY_PER_CHAR, TOKENS.AI_DELAY_MAX);
+      setTimeout(() => {
+        this.#removeTypingIndicator();
+        this.#receiveAI(reply);
+        this.#isTyping = false;
+        if (this.#history.length <= 3) this.#app.confetti?.fire();
+      }, delay);
+    });
+  }
+
+  #processAIResponse(response, callback) {
+    Promise.resolve(response).then((reply) => {
+      callback(reply ?? '⚠️ No response from AI.');
+    }).catch(() => {
+      callback('⚠️ Something went wrong. Please try again.');
+    });
   }
 
   #receiveAI(text) { const el = this.#createBubble(text, 'ai'); this.#container.append(el); this.#history.push({ role: 'ai', content: text, time: Date.now() }); this.#persist(); this.#scrollToBottom(); this.#animateIn(el); this.#streamText(el, text); }
@@ -379,7 +413,7 @@ class ChatSystem extends EventEmitter {
 
     // Content
     const content = document.createElement('div');
-    if (role === 'user') content.textContent = text;
+    content.textContent = text;
     el.prepend(content);
 
     // Copy button for AI messages
@@ -428,7 +462,13 @@ class ChatSystem extends EventEmitter {
 
   focus() { this.#input?.focus(); document.querySelector('.chat-section')?.scrollIntoView({ behavior: 'smooth' }); }
 
-  clearHistory() { this.#history = []; this.#persist(); if (this.#container) this.#container.innerHTML = ''; this.#receiveAI(this.#ai.getResponse('hello')); }
+  clearHistory() {
+    this.#history = [];
+    this.#persist();
+    if (this.#container) this.#container.innerHTML = '';
+    const response = this.#ai.getResponse('hello');
+    this.#processAIResponse(response, (reply) => this.#receiveAI(reply));
+  }
 
   regenerateLast() {
     if (this.#isTyping || this.#history.length < 2) return;
@@ -441,7 +481,13 @@ class ChatSystem extends EventEmitter {
     // Regenerate
     this.#isTyping = true; this.#showTypingIndicator();
     const response = this.#ai.getResponse('regenerate');
-    setTimeout(() => { this.#removeTypingIndicator(); this.#receiveAI(response); this.#isTyping = false; }, 800);
+    this.#processAIResponse(response, (reply) => {
+      setTimeout(() => {
+        this.#removeTypingIndicator();
+        this.#receiveAI(reply);
+        this.#isTyping = false;
+      }, 800);
+    });
   }
 
   #loadHistory() {
